@@ -13,6 +13,7 @@ from app.handlers import (
     validation_exception_handler,
 )
 from app.logging_config import get_request_body, setup_logging
+from app.middleware import RequestIDMiddleware
 from app.routers import users_router, test_router
 
 
@@ -41,6 +42,10 @@ async def capture_log_body(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH"}:
         request.state.log_body = await get_request_body(request)
     return await call_next(request)
+
+
+# Register after body capture so the ID exists before any request processing.
+app.add_middleware(RequestIDMiddleware)
 
 
 @app.get("/")
