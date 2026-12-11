@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from loguru import logger
 
 from app.config import settings
@@ -9,6 +10,7 @@ from app.handlers import (
     custom_exception_a_handler,
     custom_exception_b_handler,
     global_exception_handler,
+    validation_exception_handler,
 )
 from app.logging_config import get_request_body, setup_logging
 from app.routers import users_router, test_router
@@ -28,6 +30,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_exception_handler(CustomExceptionA, custom_exception_a_handler)
 app.add_exception_handler(CustomExceptionB, custom_exception_b_handler)
 app.add_exception_handler(Exception, global_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.include_router(users_router)
 app.include_router(test_router)
 

@@ -6,6 +6,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import uuid4
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from loguru import logger
 
 from app.config import settings
@@ -143,9 +144,17 @@ async def log_error(
     request: Request, exc: Exception, status_code: int, request_id: str | None = None,
 ):
     context = await request_context(request, request_id)
+    logged_exc = exc
+    if isinstance(exc, RequestValidationError):
+        # Pydantic error text includes raw input values unless they are removed.
+        safe_errors = [
+            {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+            for error in exc.errors()
+        ]
+        logged_exc = RequestValidationError(safe_errors)
     logger.bind(
         **context,
         status_code=status_code,
         error_type=type(exc).__name__,
-        error_message=str(exc),
-    ).opt(exception=exc).error("Request error")
+        error_message=str(logged_exc),
+    ).opt(exception=(type(logged_exc), logged_exc, exc.__traceback__)).error("Request error")
