@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from app.exceptions import CustomExceptionA, CustomExceptionB
 from app.logging_config import log_request
+from app.schemas import ErrorResponse
 
 router = APIRouter(prefix="/test", tags=["error tests"])
 
@@ -32,3 +33,15 @@ async def echo(request: Request, fail: bool = False):
         raise CustomExceptionA("Echo error for logging test")
     await log_request(request, 200)
     return data
+
+
+@router.get(
+    "/http",
+    responses={401: {"model": ErrorResponse, "description": "Authentication required"}},
+)
+async def trigger_http_exception():
+    raise HTTPException(
+        status_code=401,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
